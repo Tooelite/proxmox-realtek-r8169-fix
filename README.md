@@ -38,6 +38,7 @@ The project:
 
 - Proxmox VE **8 or 9** host, root shell.
 - Realtek NIC bound to `r8169` (e.g. PCI ID `10ec:8168`).
+- `git` to clone the repository, `ethtool` for driver and offload checks, and `lspci` for the hardware check below.
 
 Check:
 ```bash
@@ -49,45 +50,53 @@ lspci -nnk | grep -A3 Ethernet
 
 ## Quick start
 
+Run these commands as root on the Proxmox host. Replace `enp1s0` with the physical interface that uses `r8169`, not the bridge. If this interface carries your management connection, have console access before changing its settings.
+
 ```bash
-# 1) Put this project somewhere on the host
-mkdir -p /root/proxmox-realtek-r8169-fix && cd /root/proxmox-realtek-r8169-fix
-unzip proxmox-realtek-r8169-fix-full.zip
-chmod +x bin/*.sh
-
-# 2) Install (auto-detects the first r8169 iface); add --iface enp1s0 to be explicit
-bash bin/install.sh --grub
-
-# 3) Verify
-bash bin/verify.sh
-
-# 4) Reboot recommended (to apply ASPM change)
-reboot
+git clone https://github.com/Tooelite/proxmox-realtek-r8169-fix.git
+cd proxmox-realtek-r8169-fix
+iface=enp1s0
+ethtool -k "$iface"  # Record the current flags if you may need to restore them.
+bash bin/install.sh --iface "$iface" --no-grub
+systemctl is-active "disable-offloads@$iface.service"
+bash bin/verify.sh "$iface"
 ```
 
-**Notes**
-- Use `--no-grub` to skip GRUB changes. You can later run `bin/install.sh --iface enp1s0 --grub` to add ASPM.
-- The systemd unit is **templated**; if you have multiple Realtek ports, enable one instance per iface:
-  ```bash
-  systemctl enable --now disable-offloads@enp1s0.service
-  systemctl enable --now disable-offloads@enp2s0.service
-  ```
+This applies the offload settings immediately and configures them for future boots. It leaves the boot configuration alone and does not require a reboot. The installer currently returns status `1` at the final GRUB check even after printing `Done` in `--no-grub` mode. Check the service and the actual offload flags rather than treating that status alone as the result.
+
+For multiple Realtek ports, enable one instance per interface after installing the template:
+
+```bash
+systemctl enable --now disable-offloads@enp1s0.service
+systemctl enable --now disable-offloads@enp2s0.service
+```
+
+### Optional: disable PCIe ASPM (GRUB only)
+
+If the offload workaround alone does not resolve the issue and the host boots using GRUB, you can rerun `bash bin/install.sh --iface enp1s0 --grub` with your interface name. This edits `/etc/default/grub` and runs `update-grub`. The `pcie_aspm=off` setting applies to the whole host, not just this NIC. Reboot to apply it, then check `/proc/cmdline` for `pcie_aspm=off`. Skip this step if the host uses systemd-boot.
 
 ---
 
 ## Rollback
 
+To remove the workaround for a single interface:
+
 ```bash
-bash bin/uninstall.sh --iface enp1s0 --grub   # removes unit, tries to re-enable offloads, and drops pcie_aspm=off
-update-grub && reboot
+bash bin/uninstall.sh --iface enp1s0
 ```
+
+The helper attempts to turn RX/TX checksum, TSO, GSO and GRO back on. It does not restore your previous offload settings or re-enable LRO. Compare the output of `ethtool -k enp1s0` with the flags you recorded before installation.
+
+**Multiple interfaces:** The uninstaller removes the shared `disable-offloads@.service` template. Do not use it to roll back just one port while other ports still need the workaround. Disable only that port's systemd instance and restore its offload flags separately.
+
+If you used this script to add `pcie_aspm=off` on a GRUB host and want to remove it too, add `--grub` to the uninstall command. The uninstaller runs `update-grub` when it removes the setting. Reboot to apply the change.
 
 ---
 
 ## What exactly gets installed?
 
 ```
-/usr/local/sbin/realtek-offloads.sh        # helper that disables all offloads on the given iface
+/usr/local/sbin/realtek-offloads.sh        # helper that disables the selected offloads on the given iface
 /etc/systemd/system/disable-offloads@.service  # templated oneshot unit calling the helper
 ```
 
@@ -127,8 +136,8 @@ The installer also **applies the offload settings immediately** (no reboot requi
 
 - Verify the active settings:
   ```bash
-  bin/verify.sh enp1s0
-  # check: offload flags show 'off'; /proc/cmdline contains pcie_aspm=off; dmesg shows 'PCIe ASPM is disabled'
+  bash bin/verify.sh enp1s0
+  # Check the supported offload flags. Expect pcie_aspm=off only after the optional GRUB step and reboot.
   ```
 - If the NIC name differs (`ip link`), pass it explicitly: `--iface <name>`.
 - If you still see timeouts/retransmits after the fix:
