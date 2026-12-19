@@ -36,6 +36,8 @@ The project:
 
 ## Requirements
 
+The instructions below are for Proxmox VE. The offload workaround itself does not require Proxmox: it may also work on other Linux hosts with an `r8169` interface, root access, Bash, systemd and `ethtool` at `/sbin/ethtool`. Use `--no-grub` unless the host boots with GRUB and provides `update-grub`. Other distributions have not been verified here.
+
 - Proxmox VE **8 or 9** host, root shell.
 - Realtek NIC bound to `r8169` (e.g. PCI ID `10ec:8168`).
 - `git` to clone the repository, `ethtool` for driver and offload checks, and `lspci` for the hardware check below.
