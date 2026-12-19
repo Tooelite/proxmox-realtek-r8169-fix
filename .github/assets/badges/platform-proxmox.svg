@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="141" height="20" viewBox="0 0 141 20" role="img" aria-labelledby="title">
+  <title id="title">Platform · Proxmox VE</title>
+  <rect width="141" height="20" rx="3" fill="#215780"/>
+  <path fill="#374151" d="M3 0H60V20H3a3 3 0 0 1-3-3V3a3 3 0 0 1 3-3Z"/>
+  <g fill="#fff" font-family="Verdana, DejaVu Sans, sans-serif" font-size="11" text-anchor="middle">
+    <text x="30" y="14">Platform</text>
+    <text x="100.5" y="14">Proxmox VE</text>
+  </g>
+</svg>

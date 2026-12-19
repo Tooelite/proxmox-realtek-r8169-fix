@@ -2,6 +2,11 @@
 
 Workaround scripts to **stabilize and speed up networking on Proxmox VE 8/9** hosts that use a **Realtek RTL8111/8168/8411** NIC driven by the **r8169** kernel driver.
 
+[![Platform: Proxmox VE](.github/assets/badges/platform-proxmox.svg)](#requirements)
+[![Driver: r8169](.github/assets/badges/driver-r8169.svg)](#requirements)
+[![Scope: Host NIC](.github/assets/badges/scope-host-nic.svg)](#what-exactly-gets-installed)
+[![Startup: systemd](.github/assets/badges/startup-systemd.svg)](systemd/disable-offloads@.service)
+
 The project:
 - Disables fragile NIC offloads (TSO/GSO/GRO/LRO, RX/TX checksum) **on the Proxmox host** for the chosen interface (e.g. `enp1s0`).
 - Installs a templated **systemd unit** so settings persist across reboots: `disable-offloads@<iface>.service`.
