@@ -149,4 +149,4 @@ The installer also **applies the offload settings immediately** (no reboot requi
 
 ## License
 
-MIT
+[MIT License](LICENSE)
