@@ -64,7 +64,7 @@ systemctl is-active "disable-offloads@$iface.service"
 bash bin/verify.sh "$iface"
 ```
 
-This applies the offload settings immediately and configures them for future boots. It leaves the boot configuration alone and does not require a reboot. The installer currently returns status `1` at the final GRUB check even after printing `Done` in `--no-grub` mode. Check the service and the actual offload flags rather than treating that status alone as the result.
+This applies the offload settings immediately and configures them for future boots. It leaves the boot configuration alone and does not require a reboot.
 
 For multiple Realtek ports, enable one instance per interface after installing the template:
 

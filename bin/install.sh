@@ -126,4 +126,4 @@ case "$WANT_GRUB" in
 esac
 
 log "Done. You can verify with: bin/verify.sh"
-[[ "$WANT_GRUB" == yes ]] && log "Reboot recommended to apply ASPM setting."
+if [[ "$WANT_GRUB" == yes ]]; then log "Reboot recommended to apply ASPM setting."; fi
